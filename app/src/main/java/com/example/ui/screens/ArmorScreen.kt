@@ -1,9 +1,13 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,6 +54,7 @@ import com.example.data.model.PermissionType
 import com.example.ui.MainUiState
 import com.example.ui.components.ArmorProgressBar
 import com.example.ui.components.StatusPill
+import com.example.util.PermissionArmorHelper
 
 @Composable
 fun ArmorScreen(
@@ -58,10 +63,21 @@ fun ArmorScreen(
     onRefreshPermissions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
         onRefreshPermissions()
+    }
+
+    val deviceAdminLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        onRefreshPermissions()
+        if (PermissionArmorHelper.isDeviceAdminActive(context)) {
+            Toast.makeText(context, "Device Administrator activated!", Toast.LENGTH_SHORT).show()
+        }
     }
 
     LazyColumn(
@@ -138,10 +154,38 @@ fun ArmorScreen(
             PermissionArmorRow(
                 item = item,
                 onGrant = {
-                    if (item.type == PermissionType.NOTIFICATIONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        onRequestPermission(item.type)
+                    when {
+                        item.type == PermissionType.NOTIFICATIONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                        item.type == PermissionType.DEVICE_ADMIN -> {
+                            val adminIntent = PermissionArmorHelper.buildDeviceAdminIntent(context)
+                            if (adminIntent.resolveActivity(context.packageManager) != null) {
+                                runCatching { deviceAdminLauncher.launch(adminIntent) }
+                                    .onFailure {
+                                        runCatching {
+                                            context.startActivity(
+                                                PermissionArmorHelper.buildDeviceAdminSettingsFallbackIntent(context)
+                                            )
+                                        }.onFailure {
+                                            Toast.makeText(
+                                                context,
+                                                "Open Settings → Security → Device admin apps to enable NimoLock.",
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
+                            } else {
+                                runCatching {
+                                    context.startActivity(
+                                        PermissionArmorHelper.buildDeviceAdminSettingsFallbackIntent(context)
+                                    )
+                                }
+                            }
+                        }
+                        else -> {
+                            PermissionArmorHelper.launchPermissionSettingsSafely(context, item.type)
+                        }
                     }
                 },
             )
@@ -154,7 +198,7 @@ fun ArmorScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = "Android tip: On Android 13+, if Accessibility is grayed out as a 'restricted setting', open App Info → three dots (⋮) → Allow restricted settings, then enable NimoLock Strict Blocker.",
+                    text = "Android tip: On Android 13+, if Accessibility is grayed out as a 'restricted setting', open App Info → three dots (⋮) → Allow restricted settings, then enable NimoLock Strict Blocker. If Device Admin doesn't pop up directly, open Settings → Security → Device admin apps and enable NimoLock.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(14.dp),

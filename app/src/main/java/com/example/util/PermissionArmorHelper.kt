@@ -121,22 +121,49 @@ object PermissionArmorHelper {
         }
     }
 
+    fun findActivity(context: Context): android.app.Activity? {
+        var current = context
+        while (current is android.content.ContextWrapper) {
+            if (current is android.app.Activity) return current
+            current = current.baseContext
+        }
+        return null
+    }
+
+    fun buildDeviceAdminIntent(context: Context): Intent {
+        val component = ComponentName(context.applicationContext, IronlockDeviceAdminReceiver::class.java)
+        return Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+            putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, component)
+            putExtra(
+                DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                "Prevents uninstalling NimoLock while your strict lockdown timer is active. NimoLock never locks your phone screen.",
+            )
+        }
+    }
+
+    fun buildDeviceAdminSettingsFallbackIntent(context: Context): Intent {
+        val pm = context.packageManager
+        val direct = Intent().apply {
+            component = ComponentName(
+                "com.android.settings",
+                "com.android.settings.DeviceAdminSettings",
+            )
+        }
+        if (direct.resolveActivity(pm) != null) return direct
+
+        val security = Intent(Settings.ACTION_SECURITY_SETTINGS)
+        if (security.resolveActivity(pm) != null) return security
+
+        return Intent(Settings.ACTION_SETTINGS)
+    }
+
     fun buildPermissionIntent(context: Context, type: PermissionType): Intent {
         val packageUri = Uri.parse("package:${context.packageName}")
         return when (type) {
             PermissionType.ACCESSIBILITY -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             PermissionType.USAGE_ACCESS -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
             PermissionType.OVERLAY -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri)
-            PermissionType.DEVICE_ADMIN -> {
-                val component = ComponentName(context, IronlockDeviceAdminReceiver::class.java)
-                Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-                    putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, component)
-                    putExtra(
-                        DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                        "Prevents uninstalling NimoLock while your strict lockdown timer is active.",
-                    )
-                }
-            }
+            PermissionType.DEVICE_ADMIN -> buildDeviceAdminIntent(context)
             PermissionType.BATTERY_UNRESTRICTED -> {
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri)
             }
@@ -152,18 +179,36 @@ object PermissionArmorHelper {
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
                 }
             }
-        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
     }
 
     fun launchPermissionSettingsSafely(context: Context, type: PermissionType) {
-        val intent = buildPermissionIntent(context, type)
-        runCatching { context.startActivity(intent) }
+        val activity = findActivity(context)
+        val launcherContext = activity ?: context
+        val intent = buildPermissionIntent(context, type).apply {
+            if (activity == null) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        runCatching { launcherContext.startActivity(intent) }
             .onFailure {
-                val fallback = Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:${context.packageName}"),
-                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(fallback) }
+                val fallback = if (type == PermissionType.DEVICE_ADMIN) {
+                    buildDeviceAdminSettingsFallbackIntent(context)
+                } else {
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:${context.packageName}"),
+                    )
+                }.apply {
+                    if (activity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                runCatching { launcherContext.startActivity(fallback) }
+                    .onFailure {
+                        val settings = Intent(Settings.ACTION_SETTINGS).apply {
+                            if (activity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        runCatching { launcherContext.startActivity(settings) }
+                    }
             }
     }
 }

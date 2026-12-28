@@ -81,6 +81,7 @@ class LockdownForegroundService : Service() {
                 }
 
                 if (snapshot.remainingMs <= 0L) {
+                    OverlayShieldHelper.dismissNow()
                     app.container.repository.completeActiveSessionIfExpired()
                     stopSelf()
                     break
@@ -89,13 +90,23 @@ class LockdownForegroundService : Service() {
                 // Fallback UsageStats polling in case AccessibilityService was missed or disabled
                 if (PermissionArmorHelper.isUsageAccessGranted(this@LockdownForegroundService)) {
                     val fgPkg = queryLatestForegroundPackage()
-                    if (fgPkg != null && fgPkg != packageName && cache.isPackageBlocked(fgPkg)) {
-                        LockdownEnforcer.enforceBlock(
-                            context = this@LockdownForegroundService,
-                            blockedPackage = fgPkg,
-                            reason = "APP_LAUNCH",
-                            isTamper = false,
-                        )
+                    if (fgPkg != null && fgPkg != "com.android.systemui") {
+                        if (fgPkg != packageName && cache.isPackageBlocked(fgPkg)) {
+                            LockdownEnforcer.enforceBlock(
+                                context = this@LockdownForegroundService,
+                                blockedPackage = fgPkg,
+                                reason = "APP_LAUNCH",
+                                isTamper = false,
+                            )
+                        } else if (OverlayShieldHelper.isShowing &&
+                            fgPkg != OverlayShieldHelper.currentBlockedPackage &&
+                            (fgPkg != packageName || com.example.MainActivity.isInForeground)
+                        ) {
+                            OverlayShieldHelper.dismissIfUserLeftBlockedApp(
+                                foregroundPkg = fgPkg,
+                                force = (fgPkg == packageName && com.example.MainActivity.isInForeground),
+                            )
+                        }
                     }
                 }
 

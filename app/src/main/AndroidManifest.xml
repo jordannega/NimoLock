@@ -61,7 +61,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.MyApplication"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -70,13 +70,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Unyielding fullscreen lock shield launched when a blocked app or tamper screen opens -->
+        <!-- Unyielding fullscreen lock shield fallback when overlay permission isn't granted -->
         <activity
             android:name=".LockScreenActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
-            android:noHistory="true"
             android:showWhenLocked="true"
             android:taskAffinity=""
             android:theme="@style/Theme.Ironlock.Blocker" />
@@ -106,7 +105,7 @@
                 android:value="Enforces user-initiated strict countdown app lockouts to prevent opening blocked apps until the timer completes." />
         </service>
 
-        <!-- Device Administrator to prevent uninstalling Ironlock during an active lockdown -->
+        <!-- Device Administrator to prevent uninstalling NimoLock during an active lockdown -->
         <receiver
             android:name=".service.IronlockDeviceAdminReceiver"
             android:description="@string/device_admin_description"
@@ -118,6 +117,8 @@
                 android:resource="@xml/device_admin_policies" />
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+                <action android:name="android.app.action.DEVICE_ADMIN_DISABLE_REQUESTED" />
+                <action android:name="android.app.action.DEVICE_ADMIN_DISABLED" />
             </intent-filter>
         </receiver>
 

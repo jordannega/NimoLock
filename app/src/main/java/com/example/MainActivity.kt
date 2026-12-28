@@ -88,7 +88,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        isInForeground = true
+        com.example.service.OverlayShieldHelper.dismissNow()
         viewModel.refreshOnResume()
+    }
+
+    override fun onPause() {
+        isInForeground = false
+        super.onPause()
+    }
+
+    companion object {
+        @Volatile
+        var isInForeground: Boolean = false
+            private set
     }
 }
 
