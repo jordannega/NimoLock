@@ -1,0 +1,46 @@
+<resources>
+    <string name="app_name">NimoLock</string>
+    <string name="accessibility_service_label">NimoLock Strict Blocker</string>
+    <string name="accessibility_service_description">Detects when a locked app is opened and immediately seals it until your strict countdown expires. Also blocks Settings tamper attempts (force-stop, uninstall, date/time changes, or disabling protection) while a lockdown session is active.</string>
+    <string name="device_admin_label">NimoLock Uninstall Shield</string>
+    <string name="device_admin_description">Prevents NimoLock from being uninstalled while you have an active strict lockdown timer running.</string>
+
+    <string name="nav_vault">Vault</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_armor">Armor</string>
+    <string name="nav_log">Log</string>
+
+    <string name="notif_channel_lockdown_name">Active Lockdown</string>
+    <string name="notif_channel_lockdown_desc">Persistent countdown status while apps are strictly locked.</string>
+    <string name="notif_channel_alerts_name">Lockdown Alerts</string>
+    <string name="notif_channel_alerts_desc">Notifies you when a strict lockdown session finishes.</string>
+    <string name="notif_lockdown_title">NimoLock Armed</string>
+    <string name="notif_unlocked_title">Vault Unlocked</string>
+
+    <string name="vault_ready_title">Vault Ready</string>
+    <string name="vault_ready_subtitle">Select your distracting apps and seal them behind an unbreakable countdown.</string>
+    <string name="vault_active_badge">LOCKDOWN ACTIVE</string>
+    <string name="vault_armed_no_escape">No cancel · No pause · No unlock</string>
+    <string name="quick_lock_5h">Lock 5h Now</string>
+    <string name="custom_lock_cta">Configure Lockdown</string>
+    <string name="extend_lock_cta">Extend Lock</string>
+
+    <string name="armor_title">Permission Armor</string>
+    <string name="armor_subtitle">Grant every layer so locked apps stay sealed even through reboots or Settings attempts.</string>
+    <string name="btn_grant">Grant</string>
+    <string name="btn_enabled">Active</string>
+
+    <string name="apps_title">Installed Apps</string>
+    <string name="apps_search_hint">Search installed apps…</string>
+    <string name="apps_select_social">Select Social</string>
+    <string name="apps_clear_selection">Clear</string>
+
+    <string name="log_title">Session Log</string>
+    <string name="log_empty_title">No lockdown history yet</string>
+    <string name="log_empty_body">Completed lockdown sessions and blocked launch attempts will appear here.</string>
+
+    <string name="blocker_title">Permanently Sealed</string>
+    <string name="blocker_return_home">Return Home</string>
+    <string name="blocker_no_bypass">This app is permanently locked until the countdown hits zero.</string>
+    <string name="blocker_tamper_warning">Tamper attempt blocked while strict lockdown is active.</string>
+</resources>

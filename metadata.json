@@ -1,0 +1,6 @@
+{
+  "name": "NimoLock",
+  "description": "Strict countdown app locker that seals distracting social media apps until your timer expires, with anti-bypass protection and full permission armor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
